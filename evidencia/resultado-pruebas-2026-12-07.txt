@@ -1,0 +1,77 @@
+Evidencia de ejecución de pruebas — Lorebel
+Fecha: 07/12/2026 · GitHub Actions (ubuntu-latest) · PHP 8.4 · comando: php artisan test --coverage
+Ejecución: https://github.com/Andres8920/Lorebel-Sistema-De-Reparaciones/actions/runs/47803625213
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true
+   PASS  Tests\Unit\PagoServiceRutaBasicaTest
+  ✓ c1 orden cancelada                                                   0.28s  
+  ✓ c2 presupuesto no aprobado                                           0.02s  
+  ✓ c3 monto cero                                                        0.02s  
+  ✓ c4 monto supera saldo                                                0.03s  
+  ✓ c5 cuotas no habilitadas                                             0.02s  
+  ✓ c6 credito en cuotas valido                                          0.02s  
+  ✓ c7 cuotas con medio que no es credito                                0.02s  
+  ✓ c8 pago contado valido                                               0.02s  
+  ✓ sena maxima del 50 por ciento si el equipo no esta listo             0.02s  
+  ✓ los pagos pendientes reducen el maximo cobrable                      0.03s  
+  ✓ calculo de recargo por cuotas                                        0.01s  
+   PASS  Tests\Feature\CobroOrdenTest
+  ✓ valor limite monto igual al saldo es valido                          0.10s  
+  ✓ valor limite un centavo mas que el saldo es rechazado                0.03s  
+  ✓ valor limite inferior un centavo es valido y cero invalido           0.03s  
+  ✓ valor limite de la sena del 50 por ciento                            0.03s  
+  ✓ particion invalida monto negativo o vacio                            0.03s  
+  ✓ particion invalida medio de pago inexistente                         0.02s  
+  ✓ monto con coma decimal se interpreta correctamente                   0.03s  
+  ✓ tarjeta requiere cupon y aplica recargo en cuotas                    0.04s  
+  ✓ transferencia queda pendiente y se acredita al confirmar             0.04s  
+  ✓ mercado pago en simulacion redirige al checkout y se aprueba         0.05s  
+  ✓ modo en simulacion rechazado no imputa el pago                       0.04s  
+  ✓ mercado pago real crea preferencia y el webhook acredita el pago     0.05s  
+  ✓ webhook con firma invalida es rechazado                              0.02s  
+  ✓ rn09 no se puede entregar con saldo pendiente                        0.06s  
+  ✓ un tecnico no puede cobrar ni ver auditoria                          0.07s  
+  ✓ la auditoria registra valores originales y nuevos                    0.02s  
+  ✓ login logout y login fallido quedan auditados                        0.24s  
+  ✓ usuario inactivo no puede ingresar                                   0.22s  
+   PASS  Tests\Feature\ExampleTest
+  ✓ un invitado es redirigido al login                                   0.03s  
+  ✓ un usuario autenticado accede a ordenes                              0.03s  
+  Tests:    32 passed (91 assertions)
+  Duration: 1.73s
+  Console/Commands/CreateDatabase ....................................... 0.0%  
+  Http/Controllers/AuditoriaController .................................. 0.0%  
+  Http/Controllers/Auth/LoginController ........................... 18 / 95.0%  
+  Http/Controllers/ClienteController .................................... 0.0%  
+  Http/Controllers/Controller ......................................... 100.0%  
+  Http/Controllers/OrdenController  22, 27, 32..40, 34..109, 122, 127..136, 164..201 / 29.2%  
+  Http/Controllers/PagoController  28..70, 93, 112..117, 135..136, 144..194, 207, 68..72, 118, 183 / 41.1%  
+  Http/Controllers/ReporteController ..... 21, 71, 36..98, 111, 91..99 / 62.5%  
+  Http/Controllers/TecnicoController .................................... 0.0%  
+  Http/Controllers/WebhookController .............. 29, 42..43, 53..68 / 48.0%  
+  Http/Middleware/VerificarRol ........................................ 100.0%  
+  Http/Requests/ClienteRequest .......................................... 0.0%  
+  Http/Requests/OrdenRequest .......................................... 100.0%  
+  Http/Requests/PagoRequest ........................................... 100.0%  
+  Models/Auditoria ...................................................... 0.0%  
+  Models/Cliente ........................................................ 0.0%  
+  Models/Concerns/Auditable ............... 38, 42, 46, 52..57, 88..91 / 79.5%  
+  Models/Pago ................................... 69, 79..103, 91..104 / 29.6%  
+  Models/RegistroSesion ................................................. 0.0%  
+  Models/Reparacion .......................... 119, 124..132, 174..193 / 77.8%  
+  Models/Tecnico .............................................. 37..45 / 33.3%  
+  Models/User ......................................................... 100.0%  
+  Providers/AppServiceProvider ........................................ 100.0%  
+  Services/Pagos/PagoService ................. 170, 173, 176, 184..199 / 88.8%  
+  Services/Pagos/Pasarelas/EfectivoPasarela ................... 20..25 / 33.3%  
+  Services/Pagos/Pasarelas/MercadoPagoPasarela  65..67, 71..72, 83..97, 106..108, 127, 143 / 77.2%  
+  Services/Pagos/Pasarelas/ModoPasarela ....................... 40..111 / 5.9%  
+  Services/Pagos/Pasarelas/PasarelaFactory ............................ 100.0%  
+  Services/Pagos/Pasarelas/PasarelaPago ............................... 100.0%  
+  Services/Pagos/Pasarelas/TarjetaPasarela ................ 17, 28..33 / 62.5%  
+  Services/Pagos/Pasarelas/TransferenciaPasarela .............. 27..34 / 60.0%  
+  Services/Pagos/ReglaNegocioException ................................ 100.0%  
+  Services/Pagos/ResultadoPasarela .................................... 100.0%  
+  ────────────────────────────────────────────────────────────────────────────  
+                                                                 Total: 52.3 %  

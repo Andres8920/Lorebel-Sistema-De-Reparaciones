@@ -1,90 +1,118 @@
 @startuml
 !include estilo.iuml
-title Diagrama de clases – Módulo de cobros
+title Diagrama de clases – Módulo de cobros (iteración 2)
 skinparam classAttributeIconSize 0
+hide empty members
 package "Controladores (Http)" {
   class PagoController {
     - servicio : PagoService
     - pasarelas : PasarelaFactory
     + index(Request) : View
-    + create(Reparacion) : View
-    + store(PagoRequest, Reparacion) : Redirect
+    + create(orden : Reparacion) : View
+    + store(PagoRequest, orden : Reparacion) : RedirectResponse
     + show(Pago) : View
-    + confirmar(Request, Pago) : Redirect
-    + anular(Request, Pago) : Redirect
-    + reintegrar(Request, Pago) : Redirect
-    + retorno(Request, Pago) : Redirect
+    + confirmar(Request, Pago) : RedirectResponse
+    + anular(Request, Pago) : RedirectResponse
+    + reintegrar(Request, Pago) : RedirectResponse
+    + retorno(Request, Pago) : RedirectResponse
     + simulador(Pago) : View
-    + procesarSimulacion(Request, Pago) : Redirect
+    + procesarSimulacion(Request, Pago) : RedirectResponse
+    - verificarSimulacion(Pago) : void
   }
   class WebhookController {
-    + mercadoPago(Request, MercadoPagoPasarela) : Json
-    + modo(Request, ModoPasarela) : Json
+    - servicio : PagoService
+    + mercadoPago(Request, MercadoPagoPasarela) : JsonResponse
+    + modo(Request, ModoPasarela) : JsonResponse
   }
   class PagoRequest {
+    + authorize() : bool
     + rules() : array
+    + messages() : array
     # prepareForValidation() : void
   }
 }
-package "Servicios (dominio)" {
+package "Servicios de dominio" {
   class PagoService {
-    + validarPago(Reparacion, string, float, int) : void
-    + montoMaximoCobrable(Reparacion) : float
-    + calcularRecargo(string, float, int) : float
-    + iniciarPago(...) : array
+    - pasarelas : PasarelaFactory
+    + validarPago(orden : Reparacion, medio : string, monto : float, cuotas : int = 1) : void
+    + montoMaximoCobrable(orden : Reparacion) : float
+    + calcularRecargo(medio : string, monto : float, cuotas : int = 1) : float
+    + iniciarPago(orden : Reparacion, medio : string, monto : float, cuotas : int = 1,
+        ..., referencia : ?string, observaciones : ?string, usuario : ?User) : array
     + aplicarResultado(Pago, ResultadoPasarela) : Pago
-    + confirmarTransferencia(Pago, string, ?string) : Pago
-    + anular(Pago, string) : Pago
-    + reintegrar(Pago, string) : Pago
-    - aprobar(...) : Pago
-    - rechazar(...) : Pago
+    + confirmarTransferencia(Pago, numeroOperacion : string, comprobante : ?string) : Pago
+    + anular(Pago, motivo : string) : Pago
+    + reintegrar(Pago, motivo : string) : Pago
+    - aprobar(Pago, referencia : ?string, datos : array) : Pago
+    - rechazar(Pago, motivo : string, referencia : ?string, datos : array) : Pago
+    - registrarPendiente(Pago, ResultadoPasarela) : Pago
   }
-  class ResultadoPasarela <<value object>> {
-    + estado : string
-    + referencia : ?string
-    + urlRedireccion : ?string
-    + datos : array
-    + mensaje : ?string
-    + {static} aprobado() : ResultadoPasarela
-    + {static} pendiente() : ResultadoPasarela
-    + {static} rechazado() : ResultadoPasarela
+  class ResultadoPasarela <<final · value object>> {
+    + APROBADO : string = "aprobado" {readOnly}
+    + PENDIENTE : string = "pendiente" {readOnly}
+    + RECHAZADO : string = "rechazado" {readOnly}
+    + estado : string {readonly}
+    + referencia : ?string {readonly}
+    + urlRedireccion : ?string {readonly}
+    + datos : array {readonly}
+    + mensaje : ?string {readonly}
+    - __construct(...)
+    + {static} aprobado(referencia : ?string, datos : array) : ResultadoPasarela
+    + {static} pendiente(referencia : ?string, url : ?string, datos : array, mensaje : ?string) : ResultadoPasarela
+    + {static} rechazado(mensaje : string, referencia : ?string, datos : array) : ResultadoPasarela
     + requiereRedireccion() : bool
   }
-  class ReglaNegocioException
-  interface PasarelaPago <<strategy>> {
+  class ReglaNegocioException {
+  }
+  class RuntimeException <<PHP>> {
+  }
+}
+package "Pasarelas de pago (Strategy)" {
+  interface PasarelaPago {
     + iniciar(Pago) : ResultadoPasarela
-    + consultar(Pago, ?string) : ResultadoPasarela
+    + consultar(Pago, referenciaExterna : ?string) : ResultadoPasarela
     + enSimulacion() : bool
   }
-  class PasarelaFactory {
-    + para(string medio) : PasarelaPago
+  class PasarelaFactory <<factory>> {
+    + para(medioPago : string) : PasarelaPago
   }
-  class EfectivoPasarela
-  class TransferenciaPasarela
-  class TarjetaPasarela
+  class EfectivoPasarela {
+  }
+  class TransferenciaPasarela {
+  }
+  class TarjetaPasarela {
+  }
   class MercadoPagoPasarela {
-    + obtenerPago(string) : ?array
-    + {static} mapearEstado(array) : ResultadoPasarela
-    + firmaValida(...) : bool
+    + obtenerPago(paymentId : string) : ?array
+    + {static} mapearEstado(datos : array) : ResultadoPasarela
+    + firmaValida(xSignature : ?string, xRequestId : ?string, dataId : ?string) : bool
+    - cliente() : PendingRequest
   }
   class ModoPasarela {
-    + {static} mapearEstado(array) : ResultadoPasarela
-    + firmaValida(string, ?string) : bool
+    + {static} mapearEstado(datos : array) : ResultadoPasarela
+    + firmaValida(cuerpo : string, firma : ?string) : bool
     - token() : string
   }
 }
 package "Modelos (Eloquent)" {
   class Reparacion {
     + estado : string
-    + presupuesto_aprobado : ?bool
+    + presupuesto : decimal
+    + presupuesto_aprobado : bool
     + costo_total : decimal
+    + fecha_entrega : date
+    + / importe_a_cobrar : float
+    + / total_pagado : float
+    + / total_pendiente_acreditacion : float
+    + / saldo : float
+    + / estado_cobro : string
+    + cliente() : BelongsTo
+    + tecnico() : BelongsTo
     + pagos() : HasMany
-    + getImporteACobrar() : float
-    + getTotalPagado() : float
-    + getSaldo() : float
-    + getEstadoCobro() : string
   }
   class Pago {
+    + MEDIOS : array {readOnly}
+    + ESTADOS : array {readOnly}
     + codigo : uuid
     + medio_pago : string
     + estado : string
@@ -92,31 +120,83 @@ package "Modelos (Eloquent)" {
     + cuotas : int
     + recargo : decimal
     + monto_total : decimal
+    + referencia_externa : ?string
+    + url_pago : ?string
+    + comprobante : ?string
+    + motivo_rechazo : ?string
+    + fecha_aprobacion : ?datetime
     + reparacion() : BelongsTo
+    + usuario() : BelongsTo
     + estaPendiente() : bool
+    + scopeAprobados(query) : Builder
+    + scopePendientes(query) : Builder
   }
-  class Auditoria
-  abstract class Auditable <<trait>> {
+  class Cliente {
+    + nombre : string
+    + telefono : string
+    + email : ?string
+    + dni_cuit : ?string
+    + reparaciones() : HasMany
+    + historialReparaciones() : HasMany
+  }
+  class Tecnico {
+    + nombre : string
+    + apellido : string
+    + especialidad : string
+    + activo : bool
+    + / nombre_completo : string
+    + reparaciones() : HasMany
+    + scopeActivos(query) : Builder
+  }
+  class User {
+    + name : string
+    + email : string
+    + rol : string
+    + activo : bool
+  }
+  class Auditoria {
+    + usuario_nombre : string
+    + accion : string
+    + entidad : string
+    + entidad_id : int
+    + valores_anteriores : array
+    + valores_nuevos : array
+    + ip : string
+    + usuario() : BelongsTo
+  }
+  class Auditable <<trait>> {
+    # {static} camposNoAuditables : array
     + {static} bootAuditable() : void
-    # registrarAuditoria(accion, anteriores, nuevos) : void
+    # valoresAuditables(valores : array) : array
+    # registrarAuditoria(accion : string, anteriores : ?array, nuevos : ?array) : void
     + auditorias() : Builder
   }
 }
 PagoController --> PagoService
 PagoController --> PasarelaFactory
-PagoController ..> PagoRequest
+PagoController ..> PagoRequest : «use»
 WebhookController --> PagoService
+WebhookController ..> MercadoPagoPasarela : «use»
+WebhookController ..> ModoPasarela : «use»
 PagoService --> PasarelaFactory
-PagoService ..> ResultadoPasarela
-PagoService ..> ReglaNegocioException
-PasarelaFactory ..> PasarelaPago
-PasarelaPago <|.. EfectivoPasarela
-PasarelaPago <|.. TransferenciaPasarela
-PasarelaPago <|.. TarjetaPasarela
-PasarelaPago <|.. MercadoPagoPasarela
-PasarelaPago <|.. ModoPasarela
-Reparacion "1" *-- "0..*" Pago
-Auditable <|.. Reparacion
-Auditable <|.. Pago
-Auditable ..> Auditoria : crea
+PagoService ..> ResultadoPasarela : «use»
+PagoService ..> ReglaNegocioException : «throw»
+PagoService ..> Pago : «create»
+ReglaNegocioException --|> RuntimeException
+PasarelaFactory ..> PasarelaPago : «create»
+EfectivoPasarela ..|> PasarelaPago
+TransferenciaPasarela ..|> PasarelaPago
+TarjetaPasarela ..|> PasarelaPago
+MercadoPagoPasarela ..|> PasarelaPago
+ModoPasarela ..|> PasarelaPago
+PasarelaPago ..> ResultadoPasarela : «return»
+Reparacion "1" *-- "0..*" Pago : pagos
+Cliente "1" --> "0..*" Reparacion : solicita
+Tecnico "0..1" --> "0..*" Reparacion : repara
+Pago "0..*" --> "0..1" User : registra
+Reparacion ..> Auditable : «use»
+Pago ..> Auditable : «use»
+Cliente ..> Auditable : «use»
+Auditable ..> Auditoria : «create»
+Auditoria "0..*" --> "0..1" User
 @enduml
